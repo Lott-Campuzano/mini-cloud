@@ -2,7 +2,8 @@
 
 # ☁️ mini-cloud
 
-**Minimalist self-hosted private cloud: collective file repository with SHA-256 content-addressed storage and browser-to-browser WebRTC P2P transfers.**
+**A tiny self-hosted cloud and WebRTC P2P file vault in plain PHP + SQLite.**  
+Upload once, grab it from any machine, or beam it straight browser-to-browser without handing your files to a tech giant.
 
 [![Version](https://img.shields.io/badge/Version-1.0.0-111827?style=flat-square)](https://github.com/Lott-Campuzano/mini-cloud/releases/tag/v1.0.0)
 [![PHP](https://img.shields.io/badge/PHP-8.1%2B-777BB4?style=flat-square&logo=php&logoColor=white)](https://www.php.net/)
@@ -18,28 +19,28 @@
 
 ---
 
-## What is mini-cloud?
+## What is this?
 
-**mini-cloud** is a zero-framework private cloud: a lightweight PHP server backed by SQLite (or MySQL) plus a vanilla JavaScript web client that turns every browser into a P2P node. Files persist permanently in a shared repository and can also travel **directly peer-to-peer over WebRTC** in 16 KiB chunks with end-to-end SHA-256 verification — no third-party cloud, no Composer required, and zero frontend build steps.
+**mini-cloud** is what happens when you just want to move files between computers without installing Nextcloud, Docker Compose stacks, or 900 MB of npm packages. It's a plain PHP 8 server, a SQLite database (or MySQL if you insist), and a vanilla JS frontend that turns every open browser tab into a WebRTC peer. No frameworks, no Composer, no build step.
 
-## Key Features
+## What it does
 
-### Collective Content-Addressed Repository
-- **Shared persistent catalog:** Every authenticated user sees all files, uploaders, and timestamps across devices and sessions.
-- **SHA-256 deduplication:** Files are stored in `uploads/` by their SHA-256 digest — duplicate uploads never consume extra disk space.
-- **Zero configuration:** SQLite (`data/`) and `uploads/` initialize automatically on first run.
-- **Safe deletion:** Only the original uploader can delete a file; downloads serve with `X-Content-Type-Options: nosniff` and original filenames.
+### Shared content-addressed vault
+- **One shared pool:** Every logged-in user sees the full file list, who uploaded what, and when.
+- **SHA-256 deduplication:** Files live in `uploads/` named after their SHA-256 hash. Upload the exact same meme twice and it still only takes up disk space once.
+- **Zero setup:** SQLite (`data/`) and `uploads/` create themselves on the first request.
+- **Owner-only delete:** Anyone can download (served with `X-Content-Type-Options: nosniff` and the original filename), only the uploader can delete.
 
-### Torrent-Style WebRTC P2P Exchange
-- **Direct browser-to-browser transfer:** Streams chunks of **16 KiB** over `RTCDataChannel` with flow control (max 1 MiB in flight) and live progress bars.
-- **Double SHA-256 integrity check:** Verified both on the receiving browser and again server-side in `guardar.php`.
-- **Swarm persistence:** Received files register in the shared repository so any connected peer can download or relay them.
-- **Zero-dependency signaling:** Presence heartbeats (every 20 s), SDP offers, and ICE candidates run through `senalizar.php` using the app's own database.
+### Browser-to-browser WebRTC P2P
+- **Direct transfers:** Files fly over an `RTCDataChannel` in **16 KiB chunks** with flow control (max 1 MiB in flight) and a live progress bar, bypassing the server.
+- **Checked twice:** The receiving browser verifies the SHA-256 hash after reassembly, and `guardar.php` checks it again before registering the file.
+- **Swarm effect:** Once a peer receives a file, it lands in the shared catalog so other machines can pull it too.
+- **No external signaling server:** Presence heartbeats (every 20 s), SDP offers, and ICE candidates all pass through `senalizar.php` using the same database.
 
-### Security & Authentication
-- `password_hash` (bcrypt) + **two-step login** (password + one-time 64-hex token via SMTP or local screen display).
-- CSRF protection, prepared SQL statements everywhere, and rate limiting (5 failures per user / 10 per IP with 10-minute lockout).
-- All credentials supplied strictly through environment variables.
+### Accounts & security basics
+- `password_hash` (bcrypt) plus **two-step login** (password + one-time 64-hex token sent via SMTP if configured, or printed on screen for local use).
+- CSRF tokens, prepared SQL statements everywhere, and rate limits (5 failed logins per user / 10 per IP trigger a 10-minute cooldown).
+- Secrets live in environment variables only, never hardcoded.
 
 ## Screenshots
 
@@ -47,7 +48,7 @@
 | :---: | :---: |
 | <img src="docs/capturas/login.png" alt="Login screen" width="380"> | <img src="docs/capturas/registro.png" alt="Registration screen" width="380"> |
 
-## Architecture
+## How it actually works
 
 ```mermaid
 flowchart LR
@@ -70,9 +71,9 @@ flowchart LR
   UI1 == "WebRTC DataChannel · 16 KiB chunks" ==> UI2
 ```
 
-## Quick Start
+## Run it in 10 seconds
 
-**Requirements:** PHP **8.1+** with `pdo_sqlite` (or `pdo_mysql`) and a modern WebRTC browser.
+You just need **PHP 8.1+** with `pdo_sqlite` (or `pdo_mysql`) and a normal browser with WebRTC:
 
 ```bash
 git clone https://github.com/Lott-Campuzano/mini-cloud.git
@@ -80,24 +81,24 @@ cd mini-cloud
 php -S localhost:8000
 ```
 
-Open `http://localhost:8000/` (or bind `php -S 0.0.0.0:8000` to share across devices on your LAN). To test P2P on a single computer, open two different browsers or an incognito window with two accounts and click **Send P2P**.
+Open `http://localhost:8000/`. Want to share across your LAN? Run `php -S 0.0.0.0:8000` and open `http://<your-ip>:8000/` on the other machines. To test P2P on one laptop, just open a second browser or an incognito tab with another account.
 
-## Project Structure
+## Files
 
 ```text
 mini-cloud/
-├── index.php        # Collective repository UI (list, upload, download, P2P)
-├── login.php        # Login & 2-step token verification (verificar.php / process.php)
-├── register.php     # Account creation (sign.php)
-├── config.php       # PDO setup, schema auto-init & helpers
-├── carga.php        # SHA-256 content-addressed upload handler
-├── descargar.php    # Safe hash-based file download
-├── borrado.php      # Owner-only deletion
-├── guardar.php      # Server-side verification & registration of P2P transfers
-├── senalizar.php    # WebRTC SDP/ICE signaling & peer presence
-└── assets/          # Vanilla JS (app.js, p2p.js) & responsive CSS
+├── index.php        # Main UI: list, upload, download, delete, P2P
+├── login.php        # Login + 2-step token check (verificar.php / process.php)
+├── register.php     # Account signup (sign.php)
+├── config.php       # PDO config, auto-schema & helpers
+├── carga.php        # SHA-256 upload handler
+├── descargar.php    # Hash-based download with original filename
+├── borrado.php      # Owner-only delete
+├── guardar.php      # Verifies & stores incoming P2P transfers
+├── senalizar.php    # WebRTC SDP/ICE signaling & online peers
+└── assets/          # Vanilla JS (app.js, p2p.js) & CSS
 ```
 
 ## License
 
-MIT © 2026 [Lott Campuzano](https://github.com/Lott-Campuzano) — Software Engineering Capstone Project.
+MIT © 2026 [Lott Campuzano](https://github.com/Lott-Campuzano) (Software Engineering final project).
