@@ -1353,3 +1353,12 @@ dialog.lightbox::backdrop {
 .help-contact-card h3, .help-contact-card p { margin: 0; }
 .help-contact-card p { color: var(--muted); }
 .help-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* Fix 375px CSS Grid blowout on long .cmd-row commands */
+.help-page, .help-section, .help-hero, .help-item, .help-page .term { min-width: 0; max-width: 100%; }
+.help-page { grid-template-columns: minmax(0, 1fr); }
+.help-page .cmd-row { min-width: 0; flex-wrap: wrap; }
+.help-page .cmd-row code { min-width: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+
+.help-item summary { display: block; position: relative; padding-right: 2.6rem; }
+.help-item summary::after { position: absolute; right: 1.1rem; top: 50%; transform: translateY(-50%); }
