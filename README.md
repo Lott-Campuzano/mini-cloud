@@ -1,34 +1,190 @@
 <div align="center">
 
-# ☁️ mini-cloud
+# mini-cloud
 
-**Repositorio colectivo de archivos con intercambio P2P entre máquinas.**
-Sube un archivo una vez, descárgalo desde cualquier equipo y envíalo directo de máquina a máquina —sin nubes de terceros y sin configurar nada.
+[English](#english) · [Español](#español)
 
-[![Versión](https://img.shields.io/badge/versi%C3%B3n-1.0.0-111827?style=flat-square)](https://github.com/Lott-Campuzano/mini-cloud/releases/tag/v1.0.0)
+**Collective file vault with direct machine-to-machine WebRTC P2P exchange.**
+Upload a file once, download it from any machine, and transfer it peer-to-peer with SHA-256 verification — zero third-party clouds, zero mandatory frameworks.
+
+Live interactive demo & documentation: **<https://lott-campuzano.github.io/mini-cloud/>**
+
+[![Version](https://img.shields.io/badge/version-1.0.0-111827?style=flat-square)](https://github.com/Lott-Campuzano/mini-cloud/releases/tag/v1.0.0)
 [![PHP](https://img.shields.io/badge/PHP-8.1%2B-777BB4?style=flat-square&logo=php&logoColor=white)](https://www.php.net/)
-[![SQLite](https://img.shields.io/badge/SQLite-por%20defecto-003B57?style=flat-square&logo=sqlite&logoColor=white)](https://www.sqlite.org/)
+[![SQLite](https://img.shields.io/badge/SQLite-default-003B57?style=flat-square&logo=sqlite&logoColor=white)](https://www.sqlite.org/)
 [![WebRTC](https://img.shields.io/badge/WebRTC-P2P-333333?style=flat-square&logo=webrtc&logoColor=white)](https://webrtc.org/)
-[![Licencia](https://img.shields.io/badge/licencia-MIT-22c55e?style=flat-square)](LICENSE)
+[![License](https://img.shields.io/badge/license-MIT-22c55e?style=flat-square)](LICENSE)
 
-Proyecto final de la materia de **Ingeniería de Software**.
-
-<img src="docs/capturas/repositorio.png" alt="Repositorio colectivo de mini-cloud con archivos y máquinas conectadas" width="900">
+<img src="docs/capturas/repositorio.png" alt="mini-cloud collective repository with files and connected peers" width="900">
 
 </div>
 
 ---
 
-## ¿Qué es mini-cloud?
+<a id="english"></a>
+## English
+
+Final project for **Software Engineering** (*Ingeniería de Software*).
+
+### What is mini-cloud?
+
+mini-cloud is a minimal self-hosted private cloud: a plain PHP 8.1+ server backed by SQLite (or MySQL) and a flat content-addressed upload folder, paired with a vanilla JS web client that turns every open browser tab into a peer node. Files remain permanently in the collective repository for all authenticated users and can also move **directly machine-to-machine** over WebRTC in 16 KiB chunks with double SHA-256 integrity verification.
+
+No frontend build step, no mandatory Composer install, and no external signaling services: with PHP 8.1+ it boots in seconds.
+
+### Key Features
+
+#### Collective Vault with Persistence
+- **Single shared catalog**: every signed-in user sees the complete list of files, who uploaded them, and when.
+- **Real persistence**: metadata lives in SQLite (`data/proyecto_saw.sqlite`, auto-created on first boot) or MySQL, never in browser memory.
+- **Content-addressed storage (SHA-256)**: every file is stored in `uploads/<sha256>`. Uploading identical bytes twice keeps a single blob on disk.
+- **Multi-file upload**: drag-and-drop or file picker with upload feedback.
+- **Original-filename download**: resolved strictly by 64-char hex hash and served with `X-Content-Type-Options: nosniff`.
+- **Owner-only deletion**: only the original uploader can delete a file (`HTTP 403` otherwise).
+
+#### Torrent-Style WebRTC P2P Exchange
+- **Direct browser-to-browser transfer**: binary frames travel over an ordered `RTCDataChannel` without passing through PHP.
+- **16 KiB chunks with flow control**: throttles sends at 1 MiB `bufferedAmount` and displays live transfer progress.
+- **Double SHA-256 verification**: the receiver validates the reassembled blob with `crypto.subtle.digest('SHA-256')`, and `guardar.php` re-verifies with `hash_equals()` before admitting it into the repository.
+- **Swarm propagation**: every received file is registered in `archivos`, making it immediately available to every other machine.
+- **Built-in signaling & presence**: 20 s presence heartbeats and SDP/ICE message exchange run through `senalizar.php` backed by the database.
+
+#### Accounts & Security
+- Account registration with `password_hash()` (bcrypt) and **two-step login**: password + 32-byte (64-hex) single-use token.
+- Token delivered via **SMTP** when env vars are set, or displayed on screen for zero-config local/LAN use.
+- **CSRF protection** (`hash_equals`) during token verification and **PDO prepared statements** everywhere.
+- **Brute-force rate limiting**: 5 failed attempts per account or 10 per IP trigger a 10-minute lockout.
+- Strict path safety (`ruta_de_hash` enforces `/^[a-f0-9]{64}$/`, filenames sanitized with `basename()`).
+- Credentials read **only from environment variables**, never committed in code.
+
+### Screenshots
+
+| Sign In | Create Account |
+|:---:|:---:|
+| <img src="docs/capturas/login.png" alt="Sign in screen" width="380"> | <img src="docs/capturas/registro.png" alt="Account creation screen" width="380"> |
+
+### How It Works
+
+```mermaid
+flowchart LR
+  subgraph A["Machine A · browser"]
+    UI1["app.js + p2p.js"]
+  end
+  subgraph B["Machine B · browser"]
+    UI2["app.js + p2p.js"]
+  end
+  subgraph S["PHP Server"]
+    API["index.php · JSON API"]
+    DB[("SQLite / MySQL")]
+    FS["uploads/ by hash"]
+  end
+
+  UI1 <-->|"SDP · ICE"| API
+  UI2 <-->|"SDP · ICE"| API
+  API --- DB
+  API --- FS
+  UI1 == "WebRTC DataChannel · 16 KiB chunks" ==> UI2
+```
+
+1. **Upload**: `carga.php` hashes the file with SHA-256, stores unique content in `uploads/<hash>`, and writes the row into `archivos`.
+2. **Presence**: each open tab sends a 20 s heartbeat to `senalizar.php?accion=usuarios`; active peers appear online.
+3. **P2P Send**: clicking *Send P2P* fetches the blob and negotiates an `RTCDataChannel` via SDP offers, answers, and ICE candidates stored in the `senal` table.
+4. **Receive & Propagate**: the receiver reconstructs chunks, checks SHA-256, and submits to `guardar.php`, which verifies the hash again and adds the file to the collective catalog.
+
+### Quick Start
+
+Requirements: **PHP 8.1+** with `pdo_sqlite` (or `pdo_mysql`) and a modern WebRTC browser.
+
+```bash
+git clone https://github.com/Lott-Campuzano/mini-cloud.git
+cd mini-cloud
+php -S localhost:8080
+```
+
+Open <http://localhost:8080/> — SQLite (`data/proyecto_saw.sqlite`) and `uploads/` are created automatically on first request.
+
+To share across your local network:
+
+```bash
+php -S 0.0.0.0:8080
+```
+
+> `php -S` is intended for local/LAN development. Use Apache or Nginx with PHP-FPM in production.
+
+To test P2P on a single computer, open two different browsers (or an incognito window) signed into two different accounts and send a file between them.
+
+### Project Structure
+
+```text
+mini-cloud/
+├── index.php          Collective vault UI: list, upload, download, delete, P2P
+├── login.php          Sign-in form
+├── register.php       Registration form
+├── verificar.php      Step 2: single-use access token verification
+├── process.php        Two-step login handler, CSRF, and lockout limits
+├── sign.php           Account creation endpoint
+├── config.php         Config, PDO bootstrap, auto DDL tables, helpers
+├── carga.php          Upload handler: SHA-256 CAS storage + DB insert
+├── listar.php         Full catalog JSON endpoint
+├── descargar.php      Download by SHA-256 hash with original filename
+├── borrado.php        Owner-only delete endpoint
+├── guardar.php        Double-verified registration of P2P-received files
+├── senalizar.php      WebRTC SDP/ICE signaling mailbox & peer presence
+├── logout.php         Session teardown
+├── assets/
+│   ├── app.js         Vault UI controller
+│   └── p2p.js         WebRTC engine (16 KiB chunks, SHA-256, swarm)
+├── docs/              Static GitHub Pages demo site + real screenshots
+├── data/              SQLite database (auto-created, gitignored)
+└── uploads/           Hash-named file blobs (auto-created, gitignored)
+```
+
+### Configuration (Optional)
+
+Everything is optional: with no env vars set, mini-cloud runs on SQLite and displays login tokens on screen.
+
+| Variable | Purpose | Default |
+|---|---|---|
+| `SAW_DB_DRIVER` | `sqlite` or `mysql` | `sqlite` |
+| `SAW_DB_DSN` | PDO DSN for MySQL | `mysql:host=localhost;dbname=mi_base;charset=utf8mb4` |
+| `SAW_DB_USER` | MySQL username | `user` |
+| `SAW_DB_PASS` | MySQL password | `pass` |
+| `SAW_SMTP_USER` | Email address for sending login tokens | *(on-screen token)* |
+| `SAW_SMTP_PASS` | SMTP password or app password | — |
+| `SAW_SMTP_HOST` | SMTP host | `smtp.gmail.com` |
+| `SAW_SMTP_PORT` | SMTP STARTTLS port | `587` |
+
+For email delivery, install PHPMailer in `vendor/` (`composer require phpmailer/phpmailer`). If absent, mini-cloud automatically falls back to local on-screen token mode.
+
+### Limitations & Notes
+
+- `php -S` is not a production web server.
+- WebRTC uses Google's public STUN server (`stun:stun.l.google.com:19302`); strict symmetric NATs may require a self-hosted TURN server.
+- Before initiating a P2P push, the sender downloads the file from the server; direct peer traffic starts right after.
+- No automatic storage quotas or expiration cleanup yet.
+- Designed for a single server instance (the database acts as the signaling mailbox).
+
+### License
+
+Distributed under the **MIT License**. See [LICENSE](LICENSE). Built by [Lott Campuzano](https://github.com/Lott-Campuzano).
+
+---
+
+<a id="español"></a>
+## Español
+
+Proyecto final de la materia de **Ingeniería de Software**.
+Sitio demostrativo interactivo: **<https://lott-campuzano.github.io/mini-cloud/>**
+
+### ¿Qué es mini-cloud?
 
 mini-cloud es una nube privada mínima: un servidor PHP con una base de datos y una carpeta de archivos, más un cliente web que convierte a cada navegador en un nodo de la red. Los archivos viven de forma permanente en el repositorio (visibles para todos los usuarios) y, además, pueden viajar **directo de una máquina a otra** por WebRTC, en chunks y con verificación de integridad, al estilo de un cliente torrent.
 
 No necesita frameworks, ni Composer obligatorio, ni servicios externos: con PHP 8 arranca en segundos.
 
-## Funciones principales
+### Funciones principales
 
-### 📂 Repositorio colectivo con permanencia
-
+#### Repositorio colectivo con permanencia
 - **Un solo repositorio para todos**: cada usuario autenticado ve la lista completa de archivos, quién los subió y cuándo.
 - **Permanencia real**: el catálogo vive en la base de datos, no en el navegador. Al cambiar de equipo o cerrar sesión, todo sigue ahí.
 - **Almacenamiento por contenido (content-addressed)**: cada archivo se guarda en `uploads/` con su hash **SHA-256** como nombre. Si dos personas suben el mismo contenido, solo existe una copia en disco.
@@ -37,8 +193,7 @@ No necesita frameworks, ni Composer obligatorio, ni servicios externos: con PHP 
 - **Borrado seguro**: únicamente quien subió un archivo puede eliminarlo.
 - **Cero configuración**: SQLite se crea sola en `data/` al primer arranque y `uploads/` se genera automáticamente.
 
-### 🔁 Intercambio P2P tipo torrent (WebRTC)
-
+#### Intercambio P2P tipo torrent (WebRTC)
 - **Envío directo entre máquinas**: el archivo se transmite por un `RTCDataChannel`, sin pasar por el servidor.
 - **Transferencias en chunks de 16 KiB** con control de flujo (máximo 1 MiB en vuelo) y barra de progreso en tiempo real.
 - **Verificación SHA-256 doble**: el receptor comprueba el hash al reconstruir el archivo y el servidor lo vuelve a comprobar en `guardar.php` antes de aceptarlo.
@@ -46,8 +201,7 @@ No necesita frameworks, ni Composer obligatorio, ni servicios externos: con PHP 
 - **Panel de máquinas conectadas**: presencia con latidos cada 20 s; al elegir «enviar P2P» se muestra el destino disponible.
 - **Señalización sin servicios extra**: las ofertas SDP y los candidatos ICE viajan por `senalizar.php`, un buzón respaldado en la propia base de datos.
 
-### 🔐 Cuentas y seguridad
-
+#### Cuentas y seguridad
 - Registro con `password_hash` (bcrypt) y login en **dos pasos**: contraseña + token de un solo uso de 64 caracteres hexadecimales.
 - El token se envía por **correo SMTP** si configuras las variables de entorno; si no, se muestra en pantalla para uso local.
 - **Protección CSRF** en el paso de verificación y **consultas preparadas** en todas las operaciones con la base de datos.
@@ -55,134 +209,30 @@ No necesita frameworks, ni Composer obligatorio, ni servicios externos: con PHP 
 - Rutas y nombres saneados: los archivos solo se resuelven a partir de un hash SHA-256 válido y la descarga se sirve con `X-Content-Type-Options: nosniff`.
 - Credenciales **solo por variables de entorno**, nunca en el código.
 
-### ⚙️ Infraestructura sencilla
+### Puesta en marcha
 
-- **PHP 8.1+** con `pdo_sqlite` (viene incluido en la mayoría de instalaciones).
-- **SQLite por defecto**, **MySQL opcional** con tres variables de entorno.
-- **JavaScript puro**, sin build ni dependencias de frontend.
-- Interfaz adaptable, con arrastrar y soltar, toasts y panel de transferencias.
-
-## Capturas
-
-| Iniciar sesión | Crear cuenta |
-|:---:|:---:|
-| <img src="docs/capturas/login.png" alt="Pantalla de inicio de sesión" width="380"> | <img src="docs/capturas/registro.png" alt="Pantalla de creación de cuenta" width="380"> |
-
-<p align="center">
-  <img src="docs/capturas/repositorio.png" alt="Repositorio con archivos y máquinas conectadas" width="820">
-  <br>
-  <em>Repositorio colectivo: archivos de varios usuarios y máquinas en línea listas para recibir por P2P.</em>
-</p>
-
-## Cómo funciona
-
-```mermaid
-flowchart LR
-  subgraph A["Máquina A · navegador"]
-    UI1["app.js + p2p.js"]
-  end
-  subgraph B["Máquina B · navegador"]
-    UI2["app.js + p2p.js"]
-  end
-  subgraph S["Servidor PHP"]
-    API["index.php · API JSON"]
-    DB[("SQLite / MySQL")]
-    FS["uploads/ por hash"]
-  end
-
-  UI1 <-->|"SDP · ICE"| API
-  UI2 <-->|"SDP · ICE"| API
-  API --- DB
-  API --- FS
-  UI1 == "WebRTC DataChannel · chunks de 16 KiB" ==> UI2
-```
-
-1. **Subida**: `carga.php` calcula el SHA-256, guarda el contenido en `uploads/<hash>` y registra nombre, tamaño, autor y fecha en la tabla `archivos`.
-2. **Presencia**: cada página abierta manda un latido cada 20 s a `senalizar.php`; las demás ven quién está en línea.
-3. **Envío P2P**: al pulsar «enviar P2P», la máquina emisora descarga el archivo del servidor y abre un canal WebRTC con la máquina destino. La oferta, la respuesta y los candidatos ICE se intercambian a través de la base de datos.
-4. **Recepción**: el receptor reconstruye el archivo, verifica que el hash coincida y lo envía a `guardar.php`, que valida de nuevo y lo incorpora al repositorio para todos.
-
-## Puesta en marcha
-
-### Requisitos
-
-- PHP **8.1 o superior** con `pdo_sqlite` (o `pdo_mysql` si usas MySQL) y sesiones habilitadas.
-- Un navegador moderno con WebRTC (Chrome, Edge, Firefox o Safari recientes).
+Requisitos: **PHP 8.1+** con `pdo_sqlite` (o `pdo_mysql`) y sesiones habilitadas, más un navegador moderno con WebRTC.
 
 ```bash
 git clone https://github.com/Lott-Campuzano/mini-cloud.git
 cd mini-cloud
-php -S localhost:8000
+php -S localhost:8080
 ```
 
-Abre <http://localhost:8000/>: la base de datos SQLite y la carpeta de archivos se crean solas en el primer arranque.
+Abre <http://localhost:8080/>: la base de datos SQLite y la carpeta de archivos se crean solas en el primer arranque.
 
-> `php -S` es ideal para desarrollo y para la red local. Para producción usa Apache o Nginx con PHP-FPM.
-
-### Compartir entre máquinas de la red local
-
-En la máquina que hace de servidor:
+Para compartir entre máquinas de la red local:
 
 ```bash
-php -S 0.0.0.0:8000
+php -S 0.0.0.0:8080
 ```
 
-Y en las demás abre `http://IP-DE-LA-MAQUINA:8000/`, cada una con su propio usuario.
+Y en las demás abre `http://IP-DE-LA-MAQUINA:8080/`, cada una con su propio usuario.
 
-### Usar la aplicación
-
-1. **Crea una cuenta** en «Crear cuenta».
-2. **Inicia sesión**: introduce tu contraseña y luego el token que aparece en pantalla (o en tu correo).
-3. **Sube archivos** arrastrándolos al área punteada.
-4. **Comparte por P2P**: si hay otra máquina conectada, pulsa «enviar P2P» en la fila del archivo; el receptor verifica el hash y el archivo aparece en su repositorio.
-5. **Descarga o borra**: tú puedes borrar tus archivos; todos pueden descargarlos.
-
-### Probar el P2P en una sola computadora
-
+#### Probar el P2P en una sola computadora
 Abre la aplicación en dos navegadores distintos (por ejemplo Chrome y Safari, o una ventana de incógnito) e inicia sesión con usuarios diferentes. Se verán en «Máquinas conectadas»; envía un archivo por P2P y comprueba que el receptor lo recibe y lo registra.
 
-## Estructura del proyecto
-
-```
-mini-cloud/
-├── index.php          Repositorio: lista, subida, descarga, borrado y P2P
-├── login.php          Formulario de inicio de sesión
-├── register.php       Formulario de registro
-├── verificar.php      Segundo paso: token de acceso
-├── process.php        Login en dos pasos, CSRF y límites de intentos
-├── sign.php           Alta de cuentas
-├── config.php         Configuración, PDO, tablas y utilidades
-├── carga.php          Subida: guarda por hash y registra en la BD
-├── listar.php         Lista completa del repositorio (JSON)
-├── descargar.php      Descarga por hash con el nombre original
-├── borrado.php        Borrado (solo el autor del archivo)
-├── guardar.php        Registro de archivos recibidos por P2P
-├── senalizar.php      Señalización WebRTC y presencia
-├── logout.php         Cierre de sesión
-├── assets/
-│   ├── app.js         Interfaz del repositorio
-│   └── p2p.js         Motor WebRTC: chunks, hash, swarm
-├── docs/capturas/     Capturas usadas en este README
-├── data/              Base de datos SQLite (se crea sola, no se versiona)
-└── uploads/           Archivos nombrados por su hash (no se versiona)
-```
-
-## Configuración
-
-Todo es opcional: sin variables de entorno, mini-cloud usa SQLite y muestra el token en pantalla.
-
-| Variable | Uso | Por defecto |
-|---|---|---|
-| `SAW_DB_DRIVER` | `sqlite` o `mysql` | `sqlite` |
-| `SAW_DB_DSN` | DSN PDO para MySQL | `mysql:host=localhost;dbname=mi_base;charset=utf8mb4` |
-| `SAW_DB_USER` | Usuario de MySQL | `user` |
-| `SAW_DB_PASS` | Contraseña de MySQL | `pass` |
-| `SAW_SMTP_USER` | Cuenta de correo para enviar el token | *(sin correo: token en pantalla)* |
-| `SAW_SMTP_PASS` | Contraseña o contraseña de aplicación | — |
-| `SAW_SMTP_HOST` | Servidor SMTP | `smtp.gmail.com` |
-| `SAW_SMTP_PORT` | Puerto SMTP | `587` |
-
-Ejemplo con MySQL y correo:
+### Configuración con MySQL y correo SMTP
 
 ```bash
 export SAW_DB_DRIVER=mysql
@@ -192,30 +242,12 @@ export SAW_DB_PASS='una-contraseña-segura'
 export SAW_SMTP_USER='tu-correo@ejemplo.com'
 export SAW_SMTP_PASS='contraseña-de-aplicación'
 
-php -S 0.0.0.0:8000
+php -S 0.0.0.0:8080
 ```
 
 Para el correo, instala PHPMailer en `vendor/` con Composer (`composer require phpmailer/phpmailer`). Si no está disponible, mini-cloud vuelve automáticamente al modo local.
 
-## Seguridad
-
-- Contraseñas con `password_hash` y verificación con `password_verify`.
-- Token de acceso de 32 bytes aleatorios, de un solo uso, y CSRF con `hash_equals`.
-- Límite de intentos por usuario e IP con bloqueo temporal.
-- Todas las consultas usan sentencias preparadas.
-- Los archivos solo se resuelven mediante hashes SHA-256 válidos; el nombre se sanea con `basename`.
-- El registro de archivos recibidos por P2P exige que el hash coincida con el contenido.
-- Las credenciales de base de datos y SMTP viven únicamente en el entorno.
-
-## Limitaciones y notas
-
-- El servidor de desarrollo de PHP (`php -S`) no está pensado para producción.
-- La conexión P2P usa un STUN público de Google; sin servidor TURN, algunas redes muy restrictivas pueden impedir la conexión directa.
-- Para iniciar un envío P2P, el emisor descarga primero el archivo del servidor; el tráfico directo empieza después.
-- No hay cuotas, caducidad ni limpieza automática: la administración de `uploads/` es manual.
-- Pensado para una sola instancia de servidor (la base de datos también hace de buzón de señalización).
-
-## Novedades de la versión 1.0.0
+### Novedades de la versión 1.0.0
 
 - Primera versión estable del repositorio colectivo con permanencia en base de datos.
 - Intercambio P2P por WebRTC con chunks de 16 KiB, control de flujo y verificación SHA-256.
@@ -223,9 +255,8 @@ Para el correo, instala PHPMailer en `vendor/` con Composer (`composer require p
 - Login en dos pasos con token por correo o en pantalla, CSRF y bloqueo por intentos.
 - Almacenamiento content-addressed con deduplicación automática.
 - SQLite sin configuración y soporte opcional de MySQL.
-- README renovado con capturas y documentación de todas las funciones.
 
-## Roadmap
+### Roadmap
 
 - [ ] Cuotas de almacenamiento y caducidad de archivos.
 - [ ] Servidor TURN propio para redes restrictivas.
@@ -233,8 +264,6 @@ Para el correo, instala PHPMailer en `vendor/` con Composer (`composer require p
 - [ ] Pruebas automatizadas del flujo de login y de la API.
 - [ ] Contenedor Docker de un solo comando.
 
-## Licencia
+### Licencia
 
-Distribuido bajo la licencia **MIT**. Consulta [LICENSE](LICENSE).
-
-Hecho por [Lott Campuzano](https://github.com/Lott-Campuzano).
+Distribuido bajo la licencia **MIT**. Consulta [LICENSE](LICENSE). Hecho por [Lott Campuzano](https://github.com/Lott-Campuzano).
