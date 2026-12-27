@@ -1,5 +1,11 @@
 <div align="center">
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/icon-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="docs/icon-light.svg">
+  <img src="docs/icon-light.svg" alt="Mini Cloud" width="160">
+</picture>
+
 # mini-cloud
 
 [English](#english) · [Español](#español)
