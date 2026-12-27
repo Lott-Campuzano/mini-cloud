@@ -1,0 +1,541 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>mini-cloud · Collective PHP + SQLite + WebRTC P2P File Vault</title>
+  <meta name="description" content="Plain PHP 8.1+, SQLite, and WebRTC P2P collective file vault with SHA-256 content-addressed storage, 16 KiB chunk transfer, and zero frameworks.">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f6f5f1" id="theme-color">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="mini-cloud · Collective PHP + SQLite + WebRTC P2P File Vault">
+  <meta property="og:description" content="Upload once into a SHA-256 deduplicated SQLite vault, and send files machine-to-machine over WebRTC DataChannels. Zero Composer, zero frameworks.">
+  <meta property="og:url" content="https://lott-campuzano.github.io/mini-cloud/">
+  <link rel="canonical" href="https://lott-campuzano.github.io/mini-cloud/">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content" data-i18n="skip">Skip to content</a>
+
+  <header class="topbar">
+    <div class="frame topbar__inner">
+      <a class="brand" href="#top">
+        <span class="brand__mark" aria-hidden="true">mc</span>
+        <span>mini-cloud</span>
+        <span class="brand__ver">v1.0.0</span>
+      </a>
+
+      <nav class="topnav" aria-label="Primary sections">
+        <a href="#sandbox" data-i18n="nav.sandbox">Sandbox</a>
+        <a href="#screenshots" data-i18n="nav.screenshots">Screenshots</a>
+        <a href="#architecture" data-i18n="nav.architecture">Architecture</a>
+        <a href="#run" data-i18n="nav.run">Run Locally</a>
+      </nav>
+
+      <div class="topbar__controls">
+        <button class="ctrl-btn" type="button" id="lang-toggle" aria-label="Switch language between English and Spanish">ES</button>
+        <button class="ctrl-btn" type="button" id="theme-toggle" aria-label="Toggle color theme" aria-pressed="false">Dark</button>
+        <a class="ctrl-btn" href="https://github.com/Lott-Campuzano/mini-cloud" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <section class="hero" id="top" aria-labelledby="hero-title">
+      <div class="frame">
+        <div class="hero__grid">
+          <div>
+            <p class="eyebrow" data-i18n="hero.eyebrow">PHP 8.1+ · SQLite · WebRTC DataChannel · SHA-256</p>
+            <h1 id="hero-title" data-i18n="hero.title">Collective file vault with direct P2P exchange.</h1>
+            <p class="hero__lead" data-i18n="hero.lead">
+              mini-cloud is a self-hosted private file repository written in plain PHP 8.1+, SQLite, and vanilla JavaScript. Every upload is stored once under its SHA-256 digest and can be sent machine-to-machine over WebRTC in 16 KiB chunks—no Composer, no build step, no external signaling server.
+            </p>
+            <div class="hero__actions">
+              <a class="btn" href="#sandbox" data-i18n="hero.ctaDemo">Try SHA-256 &amp; P2P Sandbox ↓</a>
+              <a class="btn btn--ghost" href="https://github.com/Lott-Campuzano/mini-cloud" target="_blank" rel="noopener noreferrer" data-i18n="hero.ctaCode">Inspect Source on GitHub ↗</a>
+            </div>
+          </div>
+
+          <div class="term" aria-label="Quick start commands">
+            <div class="term__head">
+              <span data-i18n="hero.termLabel">quick start · zero configuration</span>
+              <span>PHP 8.1+ / pdo_sqlite</span>
+            </div>
+            <div class="term__body">
+              <div class="cmd-row">
+                <code><span class="prompt">$</span>git clone https://github.com/Lott-Campuzano/mini-cloud.git</code>
+                <button class="copy-btn" type="button" data-copy="git clone https://github.com/Lott-Campuzano/mini-cloud.git" data-i18n="copy">Copy</button>
+              </div>
+              <div class="cmd-row">
+                <code><span class="prompt">$</span>cd mini-cloud</code>
+                <button class="copy-btn" type="button" data-copy="cd mini-cloud" data-i18n="copy">Copy</button>
+              </div>
+              <div class="cmd-row">
+                <code><span class="prompt">$</span>php -S localhost:8080</code>
+                <button class="copy-btn" type="button" data-copy="php -S localhost:8080" data-i18n="copy">Copy</button>
+              </div>
+            </div>
+            <div class="term__foot" data-i18n="hero.termFoot">
+              Creates data/proyecto_saw.sqlite and uploads/ automatically on first request.
+            </div>
+          </div>
+        </div>
+
+        <dl class="spec-strip" aria-label="Technical specifications">
+          <div>
+            <dt data-i18n="spec.runtime">Runtime</dt>
+            <dd>PHP 8.1+</dd>
+          </div>
+          <div>
+            <dt data-i18n="spec.db">Database</dt>
+            <dd>SQLite / MySQL</dd>
+          </div>
+          <div>
+            <dt data-i18n="spec.storage">Storage</dt>
+            <dd>SHA-256 CAS</dd>
+          </div>
+          <div>
+            <dt data-i18n="spec.p2p">P2P Frame</dt>
+            <dd>16 KiB chunks</dd>
+          </div>
+          <div>
+            <dt data-i18n="spec.auth">Auth</dt>
+            <dd>bcrypt + 64-hex</dd>
+          </div>
+          <div>
+            <dt data-i18n="spec.deps">Dependencies</dt>
+            <dd data-i18n="spec.depsVal">Zero required</dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+
+    <!-- 01 · Interactive Sandbox -->
+    <section class="section" id="sandbox" aria-labelledby="sandbox-title">
+      <div class="frame">
+        <header class="section-head">
+          <span class="section-num">01</span>
+          <div>
+            <h2 id="sandbox-title" data-i18n="sandbox.title">Interactive Vault &amp; WebRTC Signaling Sandbox</h2>
+            <p class="section__lead" data-i18n="sandbox.lead">
+              Runs entirely in your browser with real <code>crypto.subtle.digest('SHA-256')</code> hashing. Drop a file (or test with sample payloads) to inspect content-addressed deduplication and step through the <code>senalizar.php</code> SDP/ICE handshake.
+            </p>
+          </div>
+        </header>
+
+        <div class="sandbox-grid">
+          <!-- Part A: Real SHA-256 Content-Addressed Vault -->
+          <div class="panel">
+            <div class="panel__head">
+              <h3 class="panel__title" data-i18n="vault.panelTitle">A · Content-Addressed Storage (carga.php → uploads/&lt;sha256&gt;)</h3>
+              <span class="panel__meta" id="vault-stats">3 rows · 3 disk blobs · 0 duplicates skipped</span>
+            </div>
+            <div class="panel__body">
+              <div class="vault-top">
+                <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Drop a file here or press Enter to choose a file for SHA-256 hashing">
+                  <p class="dropzone__title" data-i18n="vault.dropTitle">Drop any local file here or click to select</p>
+                  <p class="dropzone__hint" data-i18n="vault.dropHint">Nothing leaves your device. Digests are computed locally via Web Crypto SHA-256.</p>
+                  <input type="file" id="file-input" class="sr-only" multiple>
+                  <div class="sample-bar" aria-label="Sample files">
+                    <button class="chip-btn" type="button" data-sample="notes">sample: architecture.md</button>
+                    <button class="chip-btn" type="button" data-sample="csv">sample: lab-metrics.csv</button>
+                    <button class="chip-btn" type="button" data-sample="dup" data-i18n="vault.sampleDup">test duplicate bytes (renamed)</button>
+                  </div>
+                </div>
+
+                <div class="digest-box" aria-live="polite">
+                  <div class="digest-row">
+                    <span class="digest-label" data-i18n="vault.lastDigest">Last computed SHA-256 digest</span>
+                    <div class="digest-hash" id="digest-value">—</div>
+                  </div>
+                  <div class="digest-row">
+                    <span class="digest-label" data-i18n="vault.diskPath">Disk path (ruta_de_hash)</span>
+                    <div class="digest-hash" id="digest-path">uploads/&lt;64-hex-sha256&gt;</div>
+                  </div>
+                  <div class="digest-row">
+                    <span class="digest-label" data-i18n="vault.resultLabel">registrar_archivo() outcome</span>
+                    <span class="status-tag" id="digest-status" data-i18n="vault.waiting">Waiting for file input</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table aria-label="Simulated SQLite archivos table">
+                <thead>
+                  <tr>
+                    <th data-i18n="table.file">Filename (nombre)</th>
+                    <th>SHA-256 (hash · PK)</th>
+                    <th data-i18n="table.size">Size</th>
+                    <th data-i18n="table.author">Uploaded by</th>
+                    <th data-i18n="table.action">P2P</th>
+                  </tr>
+                </thead>
+                <tbody id="vault-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Part B: WebRTC P2P Handshake & Transfer Simulator -->
+          <div class="panel">
+            <div class="panel__head">
+              <h3 class="panel__title" data-i18n="p2p.panelTitle">B · WebRTC P2P Handshake &amp; 16 KiB Chunk Transfer (p2p.js + senalizar.php)</h3>
+              <span class="panel__meta">stun:stun.l.google.com:19302 · 1 MiB window</span>
+            </div>
+            <div class="panel__body">
+              <div class="p2p-controls">
+                <label for="p2p-file-select" class="sr-only" data-i18n="p2p.selectLabel">Choose file to send P2P</label>
+                <select id="p2p-file-select" class="p2p-select"></select>
+                <button class="btn btn--sm" type="button" id="p2p-run" data-i18n="p2p.run">Run Handshake &amp; Send</button>
+                <button class="btn btn--sm btn--ghost" type="button" id="p2p-step" data-i18n="p2p.step">Step Next</button>
+                <button class="btn btn--sm btn--warn" type="button" id="p2p-corrupt" data-i18n="p2p.corrupt">Simulate Corrupted Chunk</button>
+                <button class="btn btn--sm btn--ghost" type="button" id="p2p-reset" data-i18n="p2p.reset">Reset</button>
+              </div>
+
+              <div class="p2p-stage" aria-label="WebRTC signaling topology">
+                <article class="node-card" id="node-a">
+                  <div class="node-card__head">
+                    <span>Peer A · lott-laptop</span>
+                    <span class="node-dot" aria-hidden="true"></span>
+                  </div>
+                  <p class="node-card__sub">p2p.js · initiator (DC: archivos)</p>
+                  <p class="node-card__state" id="node-a-state">idle</p>
+                </article>
+
+                <article class="node-card" id="node-s">
+                  <div class="node-card__head">
+                    <span>senalizar.php · SQLite</span>
+                    <span class="node-dot" aria-hidden="true"></span>
+                  </div>
+                  <p class="node-card__sub">tables: presencia (90s) · senal</p>
+                  <p class="node-card__state" id="node-s-state">mailbox empty</p>
+                </article>
+
+                <article class="node-card" id="node-b">
+                  <div class="node-card__head">
+                    <span>Peer B · lab-workstation</span>
+                    <span class="node-dot" aria-hidden="true"></span>
+                  </div>
+                  <p class="node-card__sub">p2p.js · receiver + guardar.php</p>
+                  <p class="node-card__state" id="node-b-state">online (heartbeat 20s)</p>
+                </article>
+              </div>
+
+              <div class="p2p-steps" id="p2p-steps" aria-label="Protocol stages">
+                <div class="step-pill" data-step="1"><strong>1. Presence</strong>GET ?accion=usuarios</div>
+                <div class="step-pill" data-step="2"><strong>2. SDP Offer</strong>POST tipo:"oferta"</div>
+                <div class="step-pill" data-step="3"><strong>3. SDP Answer</strong>GET poll → "respuesta"</div>
+                <div class="step-pill" data-step="4"><strong>4. ICE</strong>STUN candidates</div>
+                <div class="step-pill" data-step="5"><strong>5. DataChannel</strong>16 KiB chunks</div>
+                <div class="step-pill" data-step="6"><strong>6. Verify</strong>SHA-256 + guardar.php</div>
+              </div>
+
+              <div class="channel-bar">
+                <div class="channel-bar__head">
+                  <span id="p2p-channel-label">RTCDataChannel ("archivos") · standby</span>
+                  <span id="p2p-channel-pct">0%</span>
+                </div>
+                <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="p2p-progress-role">
+                  <div class="progress-fill" id="p2p-progress-fill"></div>
+                </div>
+              </div>
+
+              <pre class="p2p-log" id="p2p-log" aria-live="polite"></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 02 · Real Screenshots -->
+    <section class="section" id="screenshots" aria-labelledby="screenshots-title">
+      <div class="frame">
+        <header class="section-head">
+          <span class="section-num">02</span>
+          <div>
+            <h2 id="screenshots-title" data-i18n="shots.title">Real Application Screenshots</h2>
+            <p class="section__lead" data-i18n="shots.lead">
+              Captured directly from a running PHP 8 + SQLite instance. Select any image to inspect full resolution in a native dialog viewer.
+            </p>
+          </div>
+        </header>
+
+        <div class="gallery-grid">
+          <figure class="shot-card">
+            <button class="shot-trigger" type="button" data-shot="0" aria-label="Open Collective Repository screenshot in full view">
+              <img src="capturas/repositorio.png" width="1632" height="1520" alt="mini-cloud collective repository showing uploaded files, drag-and-drop uploader, and connected P2P peers" loading="lazy">
+              <span class="shot-zoom" data-i18n="shots.inspect">Inspect ↗</span>
+            </button>
+            <figcaption>
+              <strong>index.php — <span data-i18n="shots.repoTitle">Collective Vault &amp; Online Peers</span></strong>
+              <span data-i18n="shots.repoDesc">Shared SQLite catalog visible to all signed-in users, multi-file drag-and-drop, and live P2P machine presence.</span>
+            </figcaption>
+          </figure>
+
+          <div class="gallery-stack">
+            <figure class="shot-card">
+              <button class="shot-trigger" type="button" data-shot="1" aria-label="Open Two-Step Login screenshot in full view">
+                <img src="capturas/login.png" width="1000" height="1050" alt="mini-cloud login screen with username and password inputs" loading="lazy">
+                <span class="shot-zoom" data-i18n="shots.inspect">Inspect ↗</span>
+              </button>
+              <figcaption>
+                <strong>login.php → verificar.php — <span data-i18n="shots.loginTitle">Two-Step Access</span></strong>
+                <span data-i18n="shots.loginDesc">Password check followed by a 64-hex single-use token (SMTP or local screen fallback) with IP/user lockout.</span>
+              </figcaption>
+            </figure>
+
+            <figure class="shot-card">
+              <button class="shot-trigger" type="button" data-shot="2" aria-label="Open Account Registration screenshot in full view">
+                <img src="capturas/registro.png" width="1000" height="1090" alt="mini-cloud account registration form" loading="lazy">
+                <span class="shot-zoom" data-i18n="shots.inspect">Inspect ↗</span>
+              </button>
+              <figcaption>
+                <strong>register.php → sign.php — <span data-i18n="shots.regTitle">Account Creation</span></strong>
+                <span data-i18n="shots.regDesc">Stores credentials with PHP password_hash() (bcrypt) and PDO prepared statements.</span>
+              </figcaption>
+            </figure>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 03 · Architecture & File Map -->
+    <section class="section" id="architecture" aria-labelledby="arch-title">
+      <div class="frame">
+        <header class="section-head">
+          <span class="section-num">03</span>
+          <div>
+            <h2 id="arch-title" data-i18n="arch.title">Architecture, Endpoints &amp; SQLite Schema</h2>
+            <p class="section__lead" data-i18n="arch.lead">
+              Every server route is a small, readable PHP script sharing one PDO helper in <code>config.php</code>. No hidden middleware, no ORM, and no external signaling infrastructure.
+            </p>
+          </div>
+        </header>
+
+        <div class="arch-grid">
+          <div class="panel">
+            <div class="panel__head">
+              <h3 class="panel__title" data-i18n="arch.mapTitle">Repository Endpoint &amp; File Map</h3>
+              <span class="panel__meta">14 PHP files · 2 JS modules</span>
+            </div>
+            <div class="table-wrap" style="border-top:0">
+              <table>
+                <thead>
+                  <tr>
+                    <th data-i18n="arch.colFile">File</th>
+                    <th data-i18n="arch.colMethod">Interface</th>
+                    <th data-i18n="arch.colRole">Responsibility</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><code>index.php</code></td>
+                    <td class="num-cell">GET · HTML</td>
+                    <td data-i18n="map.index">Main collective vault UI: upload zone, catalog table, P2P peers, and transfer progress.</td>
+                  </tr>
+                  <tr>
+                    <td><code>carga.php</code></td>
+                    <td class="num-cell">POST · JSON</td>
+                    <td data-i18n="map.carga">Computes <code>hash_file('sha256')</code>, moves unique blobs to <code>uploads/&lt;hash&gt;</code>, registers row.</td>
+                  </tr>
+                  <tr>
+                    <td><code>listar.php</code></td>
+                    <td class="num-cell">GET · JSON</td>
+                    <td data-i18n="map.listar">Returns all catalog rows ordered by timestamp and filename.</td>
+                  </tr>
+                  <tr>
+                    <td><code>descargar.php</code></td>
+                    <td class="num-cell">GET · Binary</td>
+                    <td data-i18n="map.descargar">Validates 64-hex hash, streams file with original <code>Content-Disposition</code> and <code>nosniff</code>.</td>
+                  </tr>
+                  <tr>
+                    <td><code>borrado.php</code></td>
+                    <td class="num-cell">POST · JSON</td>
+                    <td data-i18n="map.borrado">Deletes DB record and disk blob only when <code>subido_por === $usuario</code> (HTTP 403 otherwise).</td>
+                  </tr>
+                  <tr>
+                    <td><code>senalizar.php</code></td>
+                    <td class="num-cell">GET/POST · JSON</td>
+                    <td data-i18n="map.senalizar">WebRTC mailbox (<code>usuarios</code>, <code>poll</code>, <code>enviar</code>, <code>salir</code>) backed by SQLite/MySQL.</td>
+                  </tr>
+                  <tr>
+                    <td><code>guardar.php</code></td>
+                    <td class="num-cell">POST · JSON</td>
+                    <td data-i18n="map.guardar">Re-verifies SHA-256 of P2P-received files via <code>hash_equals()</code> and propagates into the vault.</td>
+                  </tr>
+                  <tr>
+                    <td><code>process.php</code> + <code>verificar.php</code></td>
+                    <td class="num-cell">POST / GET</td>
+                    <td data-i18n="map.auth">Two-step login: bcrypt verify, 32-byte random token, CSRF <code>hash_equals</code>, 5-user/10-IP lockouts.</td>
+                  </tr>
+                  <tr>
+                    <td><code>login.php</code> / <code>register.php</code> / <code>sign.php</code> / <code>logout.php</code></td>
+                    <td class="num-cell">HTML / POST</td>
+                    <td data-i18n="map.accounts">Account forms, bcrypt account creation, and session teardown.</td>
+                  </tr>
+                  <tr>
+                    <td><code>config.php</code></td>
+                    <td class="num-cell">Core PHP</td>
+                    <td data-i18n="map.config">PDO bootstrap (SQLite default / MySQL via env), auto table DDL, <code>ruta_de_hash()</code>, SMTP reader.</td>
+                  </tr>
+                  <tr>
+                    <td><code>assets/p2p.js</code> + <code>assets/app.js</code></td>
+                    <td class="num-cell">Browser JS</td>
+                    <td data-i18n="map.assets">WebRTC engine (16 KiB chunks, 1 MiB buffer window, SHA-256 check) and repository DOM controller.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="schema-list">
+            <div class="schema-box">
+              <h3 data-i18n="arch.schemaTitle">Auto-Created SQLite Tables (config.php)</h3>
+              <pre>archivos       (hash CHAR(64) PK, nombre, tamano, subido_por, fecha)
+usuarios       (usr PK, email, pass, token, intento, tiempo)
+ips_bloqueadas (ip PK, intentos, bloqueado_hasta)
+presencia      (usr PK, visto)
+senal          (id PK, de, para, tipo, datos, fecha)  [idx_senal_para]</pre>
+            </div>
+
+            <div class="panel">
+              <div class="panel__head">
+                <h3 class="panel__title" data-i18n="arch.secTitle">Security Boundaries</h3>
+              </div>
+              <div class="panel__body">
+                <ul class="security-list">
+                  <li>
+                    <strong data-i18n="sec.hashTitle">Strict Hash Path Resolution</strong>
+                    <span data-i18n="sec.hashBody"><code>ruta_de_hash()</code> only accepts <code>/^[a-f0-9]{64}$/</code>; filenames are stripped with <code>basename()</code> and served with <code>X-Content-Type-Options: nosniff</code>.</span>
+                  </li>
+                  <li>
+                    <strong data-i18n="sec.authTitle">Two-Step Login &amp; Brute-Force Lockout</strong>
+                    <span data-i18n="sec.authBody">32-byte single-use token (64 hex chars), CSRF verified via <code>hash_equals()</code>, plus 10-minute lockout after 5 failures per account or 10 per IP.</span>
+                  </li>
+                  <li>
+                    <strong data-i18n="sec.envTitle">Environment-Only Secrets</strong>
+                    <span data-i18n="sec.envBody">Database and SMTP credentials live exclusively in environment variables; zero secrets in source code.</span>
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 04 · Run Locally & Environment Variables -->
+    <section class="section" id="run" aria-labelledby="run-title">
+      <div class="frame">
+        <header class="section-head">
+          <span class="section-num">04</span>
+          <div>
+            <h2 id="run-title" data-i18n="run.title">Run Locally or on Your LAN</h2>
+            <p class="section__lead" data-i18n="run.lead">
+              Requires only PHP 8.1+ with <code>pdo_sqlite</code> and a WebRTC-capable browser. Everything below works out of the box without editing any config file.
+            </p>
+          </div>
+        </header>
+
+        <div class="run-grid">
+          <div class="term">
+            <div class="term__head">
+              <span data-i18n="run.localHead">single command · local or LAN</span>
+              <span>bash / zsh / PowerShell</span>
+            </div>
+            <div class="term__body">
+              <div class="cmd-row">
+                <code><span class="prompt">$</span>php -S localhost:8080</code>
+                <button class="copy-btn" type="button" data-copy="php -S localhost:8080" data-i18n="copy">Copy</button>
+              </div>
+              <div class="cmd-row">
+                <code><span class="prompt">$</span>php -S 0.0.0.0:8080</code>
+                <button class="copy-btn" type="button" data-copy="php -S 0.0.0.0:8080" data-i18n="copy">Copy</button>
+              </div>
+            </div>
+            <div class="term__foot" data-i18n="run.localFoot">
+              Test P2P on one machine by opening two different browsers (or an incognito window) with two separate accounts. For production, put Apache or Nginx + PHP-FPM in front.
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel__head">
+              <h3 class="panel__title" data-i18n="run.envTitle">Optional Environment Variables</h3>
+              <span class="panel__meta">SQLite + on-screen token by default</span>
+            </div>
+            <div class="table-wrap" style="border-top:0">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Variable</th>
+                    <th data-i18n="run.colDefault">Default</th>
+                    <th data-i18n="run.colPurpose">Purpose</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><code>SAW_DB_DRIVER</code></td>
+                    <td class="num-cell"><code>sqlite</code></td>
+                    <td data-i18n="env.driver">Set to <code>mysql</code> to switch PDO driver.</td>
+                  </tr>
+                  <tr>
+                    <td><code>SAW_DB_DSN</code> / <code>USER</code> / <code>PASS</code></td>
+                    <td class="num-cell"><code>data/proyecto_saw.sqlite</code></td>
+                    <td data-i18n="env.db">MySQL PDO DSN and credentials when using MySQL.</td>
+                  </tr>
+                  <tr>
+                    <td><code>SAW_SMTP_USER</code> / <code>PASS</code></td>
+                    <td class="num-cell" data-i18n="env.screenToken">On-screen token</td>
+                    <td data-i18n="env.smtp">Optional SMTP account (with PHPMailer in <code>vendor/</code>) to email login tokens.</td>
+                  </tr>
+                  <tr>
+                    <td><code>SAW_SMTP_HOST</code> / <code>PORT</code></td>
+                    <td class="num-cell"><code>smtp.gmail.com:587</code></td>
+                    <td data-i18n="env.smtpHost">STARTTLS host and port for token emails.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="frame footer__inner">
+      <p style="margin:0">
+        <strong>mini-cloud</strong> · <span data-i18n="footer.credit">Software Engineering final project by</span> <a href="https://github.com/Lott-Campuzano" target="_blank" rel="noopener noreferrer">Lott Campuzano</a> · MIT License
+      </p>
+      <div class="footer__links">
+        <a href="https://github.com/Lott-Campuzano/mini-cloud" target="_blank" rel="noopener noreferrer">Repository ↗</a>
+        <a href="https://github.com/Lott-Campuzano/mini-cloud/blob/main/README.md" target="_blank" rel="noopener noreferrer">README ↗</a>
+        <a href="https://github.com/Lott-Campuzano/mini-cloud/releases/tag/v1.0.0" target="_blank" rel="noopener noreferrer">v1.0.0 ↗</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Native <dialog> lightbox for full-resolution screenshots -->
+  <dialog class="lightbox" id="shot-dialog" aria-labelledby="lightbox-title">
+    <div class="lightbox__head">
+      <h3 class="lightbox__title" id="lightbox-title">Screenshot</h3>
+      <div class="lightbox__actions">
+        <button class="ctrl-btn" type="button" id="lb-prev" aria-label="Previous screenshot">←</button>
+        <button class="ctrl-btn" type="button" id="lb-next" aria-label="Next screenshot">→</button>
+        <button class="ctrl-btn" type="button" id="lb-close" aria-label="Close dialog">✕</button>
+      </div>
+    </div>
+    <div class="lightbox__body">
+      <img id="lb-img" src="" alt="">
+    </div>
+    <div class="lightbox__foot" id="lb-caption"></div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>
