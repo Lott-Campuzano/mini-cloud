@@ -170,6 +170,14 @@ For email delivery, install PHPMailer in `vendor/` (`composer require phpmailer/
 - No automatic storage quotas or expiration cleanup yet.
 - Designed for a single server instance (the database acts as the signaling mailbox).
 
+### Documentation & Help
+
+- **Full manual (Getting Started → Troubleshooting):** [`docs/DOCUMENTACION.md`](docs/DOCUMENTACION.md)
+- **Interactive Help page:** <https://lott-campuzano.github.io/mini-cloud/ayuda.html>
+- **Contact (only official channels):**
+  - Open a GitHub Issue: <https://github.com/Lott-Campuzano/mini-cloud/issues/new>
+  - Email: <mailto:lott-campuzano@proton.me> (`lott-campuzano@proton.me`)
+
 ### License
 
 Distributed under the **MIT License**. See [LICENSE](LICENSE). Built by [Lott Campuzano](https://github.com/Lott-Campuzano).
@@ -269,6 +277,14 @@ Para el correo, instala PHPMailer en `vendor/` con Composer (`composer require p
 - [ ] Carpetas, etiquetas y búsqueda.
 - [ ] Pruebas automatizadas del flujo de login y de la API.
 - [ ] Contenedor Docker de un solo comando.
+
+### Documentación y Ayuda
+
+- **Manual completo (Getting Started → Problemas y soluciones):** [`docs/DOCUMENTACION.md`](docs/DOCUMENTACION.md)
+- **Página de ayuda interactiva:** <https://lott-campuzano.github.io/mini-cloud/ayuda.html>
+- **Contacto (únicos medios oficiales):**
+  - Abrir un Issue en GitHub: <https://github.com/Lott-Campuzano/mini-cloud/issues/new>
+  - Correo electrónico: <mailto:lott-campuzano@proton.me> (`lott-campuzano@proton.me`)
 
 ### Licencia
 
