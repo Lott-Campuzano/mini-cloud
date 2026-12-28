@@ -6,20 +6,16 @@
   <img src="docs/icon-light.svg" alt="Mini Cloud" width="160">
 </picture>
 
-# mini-cloud
+**A tiny self-hosted cloud and WebRTC P2P file vault in plain PHP + SQLite.**  
+Upload once, grab it from any machine, or beam it straight browser-to-browser without handing your files to a tech giant.
 
-[English](#english) · [Español](#español)
-
-**Collective file vault with direct machine-to-machine WebRTC P2P exchange.**
-Upload a file once, download it from any machine, and transfer it peer-to-peer with SHA-256 verification — zero third-party clouds, zero mandatory frameworks.
-
-Live interactive demo & documentation: **<https://lott-campuzano.github.io/mini-cloud/>**
-
-[![Version](https://img.shields.io/badge/version-1.0.0-111827?style=flat-square)](https://github.com/Lott-Campuzano/mini-cloud/releases/tag/v1.0.0)
+[![Version](https://img.shields.io/badge/Version-1.0.0-111827?style=flat-square)](https://github.com/Lott-Campuzano/mini-cloud/releases/tag/v1.0.0)
 [![PHP](https://img.shields.io/badge/PHP-8.1%2B-777BB4?style=flat-square&logo=php&logoColor=white)](https://www.php.net/)
-[![SQLite](https://img.shields.io/badge/SQLite-default-003B57?style=flat-square&logo=sqlite&logoColor=white)](https://www.sqlite.org/)
+[![SQLite](https://img.shields.io/badge/SQLite-Default-003B57?style=flat-square&logo=sqlite&logoColor=white)](https://www.sqlite.org/)
 [![WebRTC](https://img.shields.io/badge/WebRTC-P2P-333333?style=flat-square&logo=webrtc&logoColor=white)](https://webrtc.org/)
-[![License](https://img.shields.io/badge/license-MIT-22c55e?style=flat-square)](LICENSE)
+[![License](https://img.shields.io/badge/License-MIT-22c55e?style=flat-square)](LICENSE)
+
+**English** · [Español](docs/README.es.md)
 
 <img src="docs/capturas/repositorio.png" alt="mini-cloud collective repository with files and connected peers" width="900">
 
@@ -27,62 +23,49 @@ Live interactive demo & documentation: **<https://lott-campuzano.github.io/mini-
 
 ---
 
-<a id="english"></a>
-## English
+## What is this?
 
-Final project for **Software Engineering** (*Ingeniería de Software*).
+**mini-cloud** is what happens when you just want to move files between computers without installing Nextcloud, Docker Compose stacks, or 900 MB of npm packages. It's a plain PHP 8 server, a SQLite database (or MySQL if you insist), and a vanilla JS frontend that turns every open browser tab into a WebRTC peer. No frameworks, no Composer, no build step.
 
-### What is mini-cloud?
+## What it does
 
-mini-cloud is a minimal self-hosted private cloud: a plain PHP 8.1+ server backed by SQLite (or MySQL) and a flat content-addressed upload folder, paired with a vanilla JS web client that turns every open browser tab into a peer node. Files remain permanently in the collective repository for all authenticated users and can also move **directly machine-to-machine** over WebRTC in 16 KiB chunks with double SHA-256 integrity verification.
+### Shared content-addressed vault
+- **One shared pool:** Every logged-in user sees the full file list, who uploaded what, and when.
+- **SHA-256 deduplication:** Files live in `uploads/` named after their SHA-256 hash. Upload the exact same meme twice and it still only takes up disk space once.
+- **Zero setup:** SQLite (`data/`) and `uploads/` create themselves on the first request.
+- **Owner-only delete:** Anyone can download (served with `X-Content-Type-Options: nosniff` and the original filename), only the uploader can delete.
 
-No frontend build step, no mandatory Composer install, and no external signaling services: with PHP 8.1+ it boots in seconds.
+### Browser-to-browser WebRTC P2P
+- **Direct transfers:** Files fly over an `RTCDataChannel` in **16 KiB chunks** with flow control (max 1 MiB in flight) and a live progress bar, bypassing the server.
+- **Checked twice:** The receiving browser verifies the SHA-256 hash after reassembly, and `guardar.php` checks it again before registering the file.
+- **Swarm effect:** Once a peer receives a file, it lands in the shared catalog so other machines can pull it too.
+- **No external signaling server:** Presence heartbeats (every 20 s), SDP offers, and ICE candidates all pass through `senalizar.php` using the same database.
 
-### Key Features
+### Accounts & security basics
+- `password_hash` (bcrypt) plus **two-step login** (password + one-time 64-hex token sent via SMTP if configured, or printed on screen for local use).
+- CSRF tokens, prepared SQL statements everywhere, and rate limits (5 failed logins per user / 10 per IP trigger a 10-minute cooldown).
+- Secrets live in environment variables only, never hardcoded.
 
-#### Collective Vault with Persistence
-- **Single shared catalog**: every signed-in user sees the complete list of files, who uploaded them, and when.
-- **Real persistence**: metadata lives in SQLite (`data/proyecto_saw.sqlite`, auto-created on first boot) or MySQL, never in browser memory.
-- **Content-addressed storage (SHA-256)**: every file is stored in `uploads/<sha256>`. Uploading identical bytes twice keeps a single blob on disk.
-- **Multi-file upload**: drag-and-drop or file picker with upload feedback.
-- **Original-filename download**: resolved strictly by 64-char hex hash and served with `X-Content-Type-Options: nosniff`.
-- **Owner-only deletion**: only the original uploader can delete a file (`HTTP 403` otherwise).
+## Screenshots
 
-#### Torrent-Style WebRTC P2P Exchange
-- **Direct browser-to-browser transfer**: binary frames travel over an ordered `RTCDataChannel` without passing through PHP.
-- **16 KiB chunks with flow control**: throttles sends at 1 MiB `bufferedAmount` and displays live transfer progress.
-- **Double SHA-256 verification**: the receiver validates the reassembled blob with `crypto.subtle.digest('SHA-256')`, and `guardar.php` re-verifies with `hash_equals()` before admitting it into the repository.
-- **Swarm propagation**: every received file is registered in `archivos`, making it immediately available to every other machine.
-- **Built-in signaling & presence**: 20 s presence heartbeats and SDP/ICE message exchange run through `senalizar.php` backed by the database.
+| Sign In | Register |
+| :---: | :---: |
+| <img src="docs/capturas/login.png" alt="Login screen" width="380"> | <img src="docs/capturas/registro.png" alt="Registration screen" width="380"> |
 
-#### Accounts & Security
-- Account registration with `password_hash()` (bcrypt) and **two-step login**: password + 32-byte (64-hex) single-use token.
-- Token delivered via **SMTP** when env vars are set, or displayed on screen for zero-config local/LAN use.
-- **CSRF protection** (`hash_equals`) during token verification and **PDO prepared statements** everywhere.
-- **Brute-force rate limiting**: 5 failed attempts per account or 10 per IP trigger a 10-minute lockout.
-- Strict path safety (`ruta_de_hash` enforces `/^[a-f0-9]{64}$/`, filenames sanitized with `basename()`).
-- Credentials read **only from environment variables**, never committed in code.
-
-### Screenshots
-
-| Sign In | Create Account |
-|:---:|:---:|
-| <img src="docs/capturas/login.png" alt="Sign in screen" width="380"> | <img src="docs/capturas/registro.png" alt="Account creation screen" width="380"> |
-
-### How It Works
+## How it actually works
 
 ```mermaid
 flowchart LR
-  subgraph A["Machine A · browser"]
+  subgraph A["Peer A · Browser"]
     UI1["app.js + p2p.js"]
   end
-  subgraph B["Machine B · browser"]
+  subgraph B["Peer B · Browser"]
     UI2["app.js + p2p.js"]
   end
   subgraph S["PHP Server"]
     API["index.php · JSON API"]
     DB[("SQLite / MySQL")]
-    FS["uploads/ by hash"]
+    FS["uploads/ (SHA-256)"]
   end
 
   UI1 <-->|"SDP · ICE"| API
